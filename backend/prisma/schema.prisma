@@ -7,3 +7,216 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------- Enums ----------
+enum Role {
+  ADMIN
+  MANAGER
+  BILLING_CLERK
+  ACCOUNTANT
+  CUSTOMER_SUPPORT
+  CUSTOMER
+}
+
+enum ProductCategory {
+  RAW_MATERIAL
+  SPICE
+  BLEND
+  OTHER
+}
+
+enum MovementType {
+  RECEIPT
+  SALE
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT
+  RETURN_IN
+  RETURN_OUT
+  BLEND_CONSUME
+  BLEND_PRODUCE
+}
+
+// ---------- Users & audit ----------
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean   @default(true)
+  customerId   Int?      @unique
+  customer     Customer? @relation(fields: [customerId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  ledgerEntries StockLedger[]
+  auditLogs     AuditLog[]
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String   // CREATE, UPDATE, CANCEL, APPROVE...
+  entity    String   // e.g. "Product", "Invoice"
+  entityId  String
+  oldValue  Json?
+  newValue  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+// ---------- Master data ----------
+model Godown {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  balances StockBalance[]
+  ledger   StockLedger[]
+}
+
+model Product {
+  id             Int             @id @default(autoincrement())
+  name           String
+  code           String?         @unique
+  category       ProductCategory
+  hsnCode        String
+  gstRate        Decimal         @db.Decimal(5, 2)
+  trackExpiry    Boolean         @default(false)
+  shelfLifeDays  Int?
+  reorderLevelKg Decimal         @default(0) @db.Decimal(14, 3)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  packUnits ProductPackUnit[]
+  prices    ProductPrice[]
+  batches   Batch[]
+  ledger    StockLedger[]
+}
+
+// Display/billing conversions only (1 bag = 25 kg). Stock stays in kg.
+model ProductPackUnit {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  kgPerUnit Decimal @db.Decimal(10, 3)
+
+  @@unique([productId, name])
+}
+
+model PriceTier {
+  id        Int            @id @default(autoincrement())
+  name      String         @unique
+  customers Customer[]
+  prices    ProductPrice[]
+}
+
+model ProductPrice {
+  id            Int       @id @default(autoincrement())
+  productId     Int
+  product       Product   @relation(fields: [productId], references: [id])
+  tierId        Int
+  tier          PriceTier @relation(fields: [tierId], references: [id])
+  ratePerKg     Decimal   @db.Decimal(12, 2)
+  effectiveFrom DateTime  @default(now())
+
+  @@index([productId, tierId, effectiveFrom])
+}
+
+model Supplier {
+  id         Int      @id @default(autoincrement())
+  name       String
+  phone      String?
+  gstin      String?
+  address    String?
+  state      String?
+  creditDays Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  batches Batch[]
+}
+
+model Customer {
+  id              Int       @id @default(autoincrement())
+  name            String
+  phone           String?
+  gstin           String?   // optional: unregistered customers allowed
+  billingAddress  String?
+  shippingAddress String?
+  state           String?
+  tierId          Int
+  tier            PriceTier @relation(fields: [tierId], references: [id])
+  creditLimit     Decimal   @default(0) @db.Decimal(14, 2)
+  creditDays      Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  user User?
+}
+
+// ---------- Inventory core ----------
+// One row per receipt (or blend output). Not tied to a godown.
+model Batch {
+  id            Int       @id @default(autoincrement())
+  productId     Int
+  product       Product   @relation(fields: [productId], references: [id])
+  supplierId    Int?
+  supplier      Supplier? @relation(fields: [supplierId], references: [id])
+  receivedDate  DateTime  @db.Date
+  expiryDate    DateTime? @db.Date
+  costPerKg     Decimal   @db.Decimal(12, 4)
+  placementNote String?
+  createdAt     DateTime  @default(now())
+
+  balances StockBalance[]
+  ledger   StockLedger[]
+
+  @@index([productId, receivedDate])
+  @@index([expiryDate])
+}
+
+// Current kg of a batch in a godown. Updated with the ledger in one transaction.
+model StockBalance {
+  batchId   Int
+  batch     Batch    @relation(fields: [batchId], references: [id])
+  godownId  Int
+  godown    Godown   @relation(fields: [godownId], references: [id])
+  qtyKg     Decimal  @db.Decimal(14, 3)
+  updatedAt DateTime @updatedAt
+
+  @@id([batchId, godownId])
+  @@index([godownId])
+}
+
+// Append-only history of every stock movement. Quantity is signed.
+model StockLedger {
+  id           BigInt       @id @default(autoincrement())
+  productId    Int
+  product      Product      @relation(fields: [productId], references: [id])
+  batchId      Int
+  batch        Batch        @relation(fields: [batchId], references: [id])
+  godownId     Int
+  godown       Godown       @relation(fields: [godownId], references: [id])
+  movementType MovementType
+  qtyKg        Decimal      @db.Decimal(14, 3)
+  refType      String?      // "GRN", "INVOICE", "TRANSFER"...
+  refId        Int?
+  reasonCode   String?
+  note         String?
+  createdById  Int
+  createdBy    User         @relation(fields: [createdById], references: [id])
+  createdAt    DateTime     @default(now())
+
+  @@index([productId, createdAt])
+  @@index([godownId, createdAt])
+  @@index([refType, refId])
+}
