@@ -37,29 +37,78 @@ enum MovementType {
   BLEND_PRODUCE
 }
 
-// ---------- Users & audit ----------
+// ---------- Users, login & audit ----------
+// Login methods: username + password, and/or Google.
+// - username: always set, stored lowercase, used for password login.
+// - email: optional. It is the Google account email that lets this person
+//   sign in with Google. Set by Admin, or linked later by the user.
+// - passwordHash: null for Google-only users.
+// A user must have at least one method (see CHECK constraint in the migration).
 model User {
-  id           Int       @id @default(autoincrement())
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         Role
-  isActive     Boolean   @default(true)
-  customerId   Int?      @unique
-  customer     Customer? @relation(fields: [customerId], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 Int       @id @default(autoincrement())
+  name               String
+  username           String    @unique
+  email              String?   @unique
+  passwordHash       String?
+  role               Role
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  customerId         Int?      @unique
+  customer           Customer? @relation(fields: [customerId], references: [id])
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
+  identities    AuthIdentity[]
+  sessions      Session[]
   ledgerEntries StockLedger[]
   auditLogs     AuditLog[]
+}
+
+// A linked external login (Google). After the first Google sign-in we store
+// Google's permanent user id (sub) and match on that, not on the email.
+model AuthIdentity {
+  id             Int       @id @default(autoincrement())
+  userId         Int
+  user           User      @relation(fields: [userId], references: [id])
+  provider       String    // "google"
+  providerUserId String    // Google "sub"
+  email          String?
+  createdAt      DateTime  @default(now())
+  lastLoginAt    DateTime?
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+// Server-side login session. The browser cookie holds a random token;
+// only its SHA-256 hash is stored here.
+model Session {
+  id                String    @id @default(uuid())
+  userId            Int
+  user              User      @relation(fields: [userId], references: [id])
+  tokenHash         String    @unique
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
+  expiresAt         DateTime  // idle expiry, pushed forward on use
+  absoluteExpiresAt DateTime  // hard limit, never extended
+  ip                String?
+  userAgent         String?
+  revokedAt         DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model AuditLog {
   id        BigInt   @id @default(autoincrement())
   userId    Int?
   user      User?    @relation(fields: [userId], references: [id])
-  action    String   // CREATE, UPDATE, CANCEL, APPROVE...
-  entity    String   // e.g. "Product", "Invoice"
+  action    String   // LOGIN, LOGIN_FAILED, CREATE, UPDATE, CANCEL, APPROVE...
+  entity    String   // e.g. "Product", "Invoice", "Session"
   entityId  String
   oldValue  Json?
   newValue  Json?
