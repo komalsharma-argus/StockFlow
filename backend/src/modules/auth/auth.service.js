@@ -4,6 +4,9 @@ import { AppError } from '../../lib/errors.js'
 import { hashPassword, verifyPassword, burnTime } from '../../lib/password.js'
 import { createSession, revokeAllSessionsForUser } from '../../lib/session.js'
 import { logAudit } from '../../lib/audit.js'
+import { sendMail } from '../../lib/mailer.js'
+import { passwordResetEmail, passwordChangedEmail } from '../../lib/emailTemplates.js'
+import { issueToken, peekToken, consumeToken } from '../../lib/userTokens.js'
 
 // Never send passwordHash or lockout fields to the browser.
 export function toPublicUser(user) {
@@ -12,6 +15,7 @@ export function toPublicUser(user) {
     name: user.name,
     username: user.username,
     email: user.email,
+    emailVerified: !!user.emailVerifiedAt,
     role: user.role,
     isActive: user.isActive,
     mustChangePassword: user.mustChangePassword,
@@ -21,6 +25,19 @@ export function toPublicUser(user) {
 
 const invalidCredentials = () =>
   new AppError(401, 'Invalid username or password', 'INVALID_CREDENTIALS')
+
+const invalidLink = () =>
+  new AppError(400, 'This link is invalid or has expired', 'INVALID_TOKEN')
+
+// Emails after a password change. A failure here must never undo the change.
+async function sendPasswordChangedNotice(user) {
+  if (!user.email || !user.emailVerifiedAt) return
+  try {
+    await sendMail({ to: user.email, ...passwordChangedEmail({ name: user.name }) })
+  } catch (err) {
+    console.error('Could not send password-changed email:', err.message)
+  }
+}
 
 export async function login({ username, password }, meta) {
   const user = await prisma.user.findUnique({ where: { username } })
@@ -107,4 +124,103 @@ export async function changePassword({ userId, sessionId, currentPassword, newPa
   // Log out every other device; keep the one used for this change.
   await revokeAllSessionsForUser(userId, sessionId)
   await logAudit({ userId, action: 'PASSWORD_CHANGED', entity: 'User', entityId: userId })
+  await sendPasswordChangedNotice(user)
+}
+
+// ---------------------------------------------------------------------------
+// Forgot / reset password (emailed link)
+// ---------------------------------------------------------------------------
+
+// The caller always answers "if an account exists, we sent a link". The real
+// work runs in the background so the response time is the same either way.
+export function requestPasswordReset({ email }, meta) {
+  setImmediate(() => {
+    processResetRequest(email, meta).catch((err) =>
+      console.error('Password reset request failed:', err.message),
+    )
+  })
+}
+
+async function processResetRequest(email, meta) {
+  const user = await prisma.user.findUnique({ where: { email } })
+  // Only verified addresses receive reset links.
+  if (!user || !user.isActive || !user.emailVerifiedAt) return
+
+  const since = new Date(Date.now() - 60 * 60 * 1000)
+  const recent = await prisma.userToken.count({
+    where: { userId: user.id, purpose: 'PASSWORD_RESET', createdAt: { gt: since } },
+  })
+  if (recent >= env.maxResetEmailsPerHour) {
+    await logAudit({
+      userId: user.id,
+      action: 'PASSWORD_RESET_THROTTLED',
+      entity: 'User',
+      entityId: user.id,
+      newValue: { ip: meta.ip },
+    })
+    return
+  }
+
+  const token = await issueToken({
+    userId: user.id,
+    purpose: 'PASSWORD_RESET',
+    ttlMs: env.resetTokenMinutes * 60 * 1000,
+    ip: meta.ip,
+  })
+
+  // The token sits after "#", so it is never sent to servers or leaked in referrers.
+  const link = `${env.frontendUrl}/reset-password#token=${token}`
+  await sendMail({
+    to: user.email,
+    ...passwordResetEmail({ name: user.name, link, minutes: env.resetTokenMinutes }),
+  })
+
+  await logAudit({
+    userId: user.id,
+    action: 'PASSWORD_RESET_REQUESTED',
+    entity: 'User',
+    entityId: user.id,
+    newValue: { ip: meta.ip },
+  })
+}
+
+// Lets the reset page say "this link has expired" before the user types anything.
+export const isResetTokenValid = (token) => peekToken(token, 'PASSWORD_RESET')
+
+export async function resetPassword({ token, newPassword }, meta) {
+  const passwordHash = await hashPassword(newPassword)
+
+  // One transaction: the token is only used up if the password really changes.
+  const user = await prisma.$transaction(async (tx) => {
+    const record = await consumeToken(token, 'PASSWORD_RESET', tx)
+    if (!record) throw invalidLink()
+
+    const target = await tx.user.findUnique({ where: { id: record.userId } })
+    if (!target || !target.isActive) throw invalidLink()
+
+    await tx.user.update({
+      where: { id: target.id },
+      data: {
+        passwordHash,
+        mustChangePassword: false,
+        passwordChangedAt: new Date(),
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
+    })
+    await tx.session.updateMany({
+      where: { userId: target.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    return target
+  })
+
+  await logAudit({
+    userId: user.id,
+    action: 'PASSWORD_RESET_COMPLETED',
+    entity: 'User',
+    entityId: user.id,
+    newValue: { ip: meta.ip },
+  })
+  await sendPasswordChangedNotice(user)
 }

@@ -19,11 +19,14 @@ async function main() {
   const generated = !process.env.SEED_ADMIN_PASSWORD
   const password = process.env.SEED_ADMIN_PASSWORD ?? crypto.randomBytes(12).toString('base64url')
 
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || null
+
   await prisma.user.create({
     data: {
       name: process.env.SEED_ADMIN_NAME ?? 'Admin',
       username,
-      email: process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || null,
+      email,
+      emailVerifiedAt: email ? new Date() : null, // entered by you, so trusted
       passwordHash: await hashPassword(password),
       role: 'ADMIN',
       mustChangePassword: true, // forced change at first login

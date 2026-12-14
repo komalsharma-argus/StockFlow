@@ -48,3 +48,28 @@ export async function changePassword(req, res, next) {
     next(err)
   }
 }
+
+// Always the same answer, whether or not the email belongs to an account.
+export function forgotPassword(req, res) {
+  authService.requestPasswordReset(req.body, requestMeta(req))
+  res.status(202).json({
+    message: 'If an account with that email exists, a reset link has been sent.',
+  })
+}
+
+export async function validateResetToken(req, res, next) {
+  try {
+    res.json({ valid: await authService.isResetTokenValid(req.body.token) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    await authService.resetPassword(req.body, requestMeta(req))
+    res.status(204).end()
+  } catch (err) {
+    next(err)
+  }
+}

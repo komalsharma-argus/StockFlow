@@ -18,6 +18,13 @@ enum Role {
   CUSTOMER
 }
 
+// What a one-time emailed link is for.
+enum TokenPurpose {
+  PASSWORD_RESET
+  INVITE
+  EMAIL_VERIFY
+}
+
 enum ProductCategory {
   RAW_MATERIAL
   SPICE
@@ -49,6 +56,7 @@ model User {
   name               String
   username           String    @unique
   email              String?   @unique
+  emailVerifiedAt    DateTime? // Admin-entered emails are verified on entry; self-added ones need a link click
   passwordHash       String?
   role               Role
   isActive           Boolean   @default(true)
@@ -64,6 +72,7 @@ model User {
 
   identities    AuthIdentity[]
   sessions      Session[]
+  tokens        UserToken[]
   ledgerEntries StockLedger[]
   auditLogs     AuditLog[]
 }
@@ -100,6 +109,25 @@ model Session {
   revokedAt         DateTime?
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+// One-time emailed links: password reset, invite (set first password), and
+// email verification. Only the SHA-256 hash of the token is stored.
+// usedAt is set when the link is used OR when a newer link replaces it.
+model UserToken {
+  id        Int          @id @default(autoincrement())
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id])
+  purpose   TokenPurpose
+  tokenHash String       @unique
+  email     String?      // EMAIL_VERIFY: the new address waiting to be confirmed
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+  ip        String?
+
+  @@index([userId, purpose, createdAt])
   @@index([expiresAt])
 }
 

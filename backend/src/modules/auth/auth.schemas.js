@@ -15,6 +15,16 @@ export const usernameSchema = z
   .max(50)
   .regex(/^[a-z0-9._-]+$/, 'Use only letters, numbers, dots, dashes and underscores')
 
+// Emails are always stored lowercase.
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .email('Enter a valid email address')
+
+export const tokenSchema = z.string().trim().min(20).max(200)
+
 export const loginSchema = z.object({
   username: z.string().trim().toLowerCase().min(1, 'Username is required'),
   password: z.string().min(1, 'Password is required'),
@@ -24,3 +34,7 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().optional(), // not needed if the account has no password yet
   newPassword: passwordSchema,
 })
+
+export const forgotPasswordSchema = z.object({ email: emailSchema })
+export const validateResetTokenSchema = z.object({ token: tokenSchema })
+export const resetPasswordSchema = z.object({ token: tokenSchema, newPassword: passwordSchema })
