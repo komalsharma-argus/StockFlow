@@ -73,3 +73,43 @@ export async function resetPassword(req, res, next) {
     next(err)
   }
 }
+
+export async function validateInviteToken(req, res, next) {
+  try {
+    res.json({ valid: await authService.isInviteTokenValid(req.body.token) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function acceptInvite(req, res, next) {
+  try {
+    await authService.acceptInvite(req.body, requestMeta(req))
+    res.status(204).end()
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function requestEmailChange(req, res, next) {
+  try {
+    await authService.requestEmailChange(
+      { userId: req.user.id, email: req.body.email, currentPassword: req.body.currentPassword },
+      requestMeta(req),
+    )
+    res.status(202).json({
+      message: 'If the address can be used, a verification link has been sent to it.',
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function verifyEmail(req, res, next) {
+  try {
+    await authService.verifyEmail(req.body, requestMeta(req))
+    res.status(204).end()
+  } catch (err) {
+    next(err)
+  }
+}

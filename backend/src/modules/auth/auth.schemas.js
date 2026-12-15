@@ -38,3 +38,10 @@ export const changePasswordSchema = z.object({
 export const forgotPasswordSchema = z.object({ email: emailSchema })
 export const validateResetTokenSchema = z.object({ token: tokenSchema })
 export const resetPasswordSchema = z.object({ token: tokenSchema, newPassword: passwordSchema })
+
+export const tokenBodySchema = z.object({ token: tokenSchema })
+export const acceptInviteSchema = z.object({ token: tokenSchema, newPassword: passwordSchema })
+export const requestEmailChangeSchema = z.object({
+  email: emailSchema,
+  currentPassword: z.string().optional(), // required when the account has a password
+})

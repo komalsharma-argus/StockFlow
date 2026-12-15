@@ -54,3 +54,61 @@ If this was you, no action is needed. If it was not, use "Forgot password" on th
   )
   return { subject, text, html }
 }
+
+export function inviteEmail({ name, username, link, hours }) {
+  const subject = `You have been invited to ${env.appName}`
+  const text = `Hello ${name},
+
+An account has been created for you on ${env.appName}.
+Your username is: ${username}
+
+Open this link to set your password (valid for ${hours} hours, one use only):
+
+${link}
+
+After that you can log in with your username and password.`
+  const html = layout(
+    `Welcome to ${env.appName}`,
+    `<p>Hello ${esc(name)},</p>
+     <p>An account has been created for you.</p>
+     <p>Your username is: <strong>${esc(username)}</strong></p>
+     <p>Use the button below to set your password. The link is valid for ${esc(hours)} hours and can be used once.</p>
+     ${button(link, 'Set my password')}`,
+  )
+  return { subject, text, html }
+}
+
+export function verifyEmailEmail({ name, link, hours }) {
+  const subject = `Confirm your email address for ${env.appName}`
+  const text = `Hello ${name},
+
+Please confirm this email address for your ${env.appName} account.
+The link is valid for ${hours} hours and can be used once:
+
+${link}
+
+If you did not ask for this, ignore this email.`
+  const html = layout(
+    'Confirm your email address',
+    `<p>Hello ${esc(name)},</p>
+     <p>Please confirm this email address for your account. The link is valid for ${esc(hours)} hours and can be used once.</p>
+     ${button(link, 'Confirm email address')}
+     <p style="font-size:13px;">If you did not ask for this, you can ignore this email.</p>`,
+  )
+  return { subject, text, html }
+}
+
+export function emailChangedEmail({ name, newEmail }) {
+  const subject = `The email on your ${env.appName} account was changed`
+  const text = `Hello ${name},
+
+The email address on your ${env.appName} account was changed to ${newEmail}.
+If this was not you, tell your Admin right away.`
+  const html = layout(
+    'Your email address was changed',
+    `<p>Hello ${esc(name)},</p>
+     <p>The email address on your account was changed to <strong>${esc(newEmail)}</strong>.</p>
+     <p>If this was not you, tell your Admin right away.</p>`,
+  )
+  return { subject, text, html }
+}

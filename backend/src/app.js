@@ -6,6 +6,7 @@ import { env } from './config/env.js'
 import { originCheck } from './middleware/originCheck.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 import authRoutes from './modules/auth/auth.routes.js'
+import usersRoutes from './modules/users/users.routes.js'
 
 const app = express()
 
@@ -20,6 +21,7 @@ app.use(originCheck)
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }))
 app.use('/auth', authRoutes)
+app.use('/users', usersRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

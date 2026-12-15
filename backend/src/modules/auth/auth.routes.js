@@ -8,6 +8,9 @@ import {
   forgotPasswordSchema,
   validateResetTokenSchema,
   resetPasswordSchema,
+  tokenBodySchema,
+  acceptInviteSchema,
+  requestEmailChangeSchema,
 } from './auth.schemas.js'
 import * as controller from './auth.controller.js'
 
@@ -44,5 +47,19 @@ router.post(
   controller.validateResetToken,
 )
 router.post('/reset-password', limiter(10), validate(resetPasswordSchema), controller.resetPassword)
+
+// Invite links: a new user sets their first password.
+router.post('/invite/validate', limiter(30), validate(tokenBodySchema), controller.validateInviteToken)
+router.post('/invite/accept', limiter(10), validate(acceptInviteSchema), controller.acceptInvite)
+
+// Add or change your own email (logged in), then confirm it from the inbox (public link).
+router.post(
+  '/email',
+  requireAuth(),
+  limiter(10),
+  validate(requestEmailChangeSchema),
+  controller.requestEmailChange,
+)
+router.post('/email/verify', limiter(10), validate(tokenBodySchema), controller.verifyEmail)
 
 export default router

@@ -5,8 +5,13 @@ import { hashPassword, verifyPassword, burnTime } from '../../lib/password.js'
 import { createSession, revokeAllSessionsForUser } from '../../lib/session.js'
 import { logAudit } from '../../lib/audit.js'
 import { sendMail } from '../../lib/mailer.js'
-import { passwordResetEmail, passwordChangedEmail } from '../../lib/emailTemplates.js'
-import { issueToken, peekToken, consumeToken } from '../../lib/userTokens.js'
+import { passwordChangedEmail } from '../../lib/emailTemplates.js'
+import { peekToken, consumeToken } from '../../lib/userTokens.js'
+import {
+  sendResetLink,
+  sendEmailVerification,
+  sendEmailChangedNotice,
+} from '../../lib/authEmails.js'
 
 // Never send passwordHash or lockout fields to the browser.
 export function toPublicUser(user) {
@@ -161,19 +166,7 @@ async function processResetRequest(email, meta) {
     return
   }
 
-  const token = await issueToken({
-    userId: user.id,
-    purpose: 'PASSWORD_RESET',
-    ttlMs: env.resetTokenMinutes * 60 * 1000,
-    ip: meta.ip,
-  })
-
-  // The token sits after "#", so it is never sent to servers or leaked in referrers.
-  const link = `${env.frontendUrl}/reset-password#token=${token}`
-  await sendMail({
-    to: user.email,
-    ...passwordResetEmail({ name: user.name, link, minutes: env.resetTokenMinutes }),
-  })
+  await sendResetLink(user, meta.ip)
 
   await logAudit({
     userId: user.id,
@@ -223,4 +216,132 @@ export async function resetPassword({ token, newPassword }, meta) {
     newValue: { ip: meta.ip },
   })
   await sendPasswordChangedNotice(user)
+}
+
+// ---------------------------------------------------------------------------
+// Invites (Admin creates a user; the user sets their own first password)
+// ---------------------------------------------------------------------------
+
+export const isInviteTokenValid = (token) => peekToken(token, 'INVITE')
+
+export async function acceptInvite({ token, newPassword }, meta) {
+  const passwordHash = await hashPassword(newPassword)
+
+  const user = await prisma.$transaction(async (tx) => {
+    const record = await consumeToken(token, 'INVITE', tx)
+    if (!record) throw invalidLink()
+
+    const target = await tx.user.findUnique({ where: { id: record.userId } })
+    // An invite only works for an account that has no password yet.
+    if (!target || !target.isActive || target.passwordHash) throw invalidLink()
+
+    await tx.user.update({
+      where: { id: target.id },
+      data: {
+        passwordHash,
+        mustChangePassword: false,
+        passwordChangedAt: new Date(),
+        emailVerifiedAt: target.emailVerifiedAt ?? new Date(), // they received the invite
+      },
+    })
+    return target
+  })
+
+  await logAudit({
+    userId: user.id,
+    action: 'INVITE_ACCEPTED',
+    entity: 'User',
+    entityId: user.id,
+    newValue: { ip: meta.ip },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Adding or changing your own email (must be verified before it counts)
+// ---------------------------------------------------------------------------
+
+export async function requestEmailChange({ userId, email, currentPassword }, meta) {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+
+  // Re-check the password so a stolen session cannot swap the recovery email.
+  if (user.passwordHash) {
+    const ok = currentPassword && (await verifyPassword(currentPassword, user.passwordHash))
+    if (!ok) throw new AppError(400, 'Current password is incorrect', 'WRONG_CURRENT_PASSWORD')
+  }
+
+  if (user.email === email && user.emailVerifiedAt) {
+    throw new AppError(400, 'That is already your verified email address', 'SAME_EMAIL')
+  }
+
+  const since = new Date(Date.now() - 60 * 60 * 1000)
+  const recent = await prisma.userToken.count({
+    where: { userId, purpose: 'EMAIL_VERIFY', createdAt: { gt: since } },
+  })
+  if (recent >= 5) {
+    throw new AppError(429, 'Too many requests. Try again later.', 'RATE_LIMITED')
+  }
+
+  // If another account already uses this address, send nothing and say nothing,
+  // so this cannot be used to find out who is registered.
+  const taken = await prisma.user.findUnique({ where: { email } })
+  if (taken && taken.id !== userId) {
+    await logAudit({
+      userId,
+      action: 'EMAIL_CHANGE_BLOCKED',
+      entity: 'User',
+      entityId: userId,
+      newValue: { ip: meta.ip },
+    })
+    return
+  }
+
+  await sendEmailVerification(user, email, meta.ip)
+  await logAudit({
+    userId,
+    action: 'EMAIL_CHANGE_REQUESTED',
+    entity: 'User',
+    entityId: userId,
+    newValue: { ip: meta.ip },
+  })
+}
+
+// Public: the link may be opened in a browser where the user is not logged in.
+// The token itself proves they can read that inbox.
+export async function verifyEmail({ token }, meta) {
+  const { user, oldEmail, newEmail } = await prisma.$transaction(async (tx) => {
+    const record = await consumeToken(token, 'EMAIL_VERIFY', tx)
+    if (!record || !record.email) throw invalidLink()
+
+    const target = await tx.user.findUnique({ where: { id: record.userId } })
+    if (!target || !target.isActive) throw invalidLink()
+
+    const other = await tx.user.findUnique({ where: { email: record.email } })
+    if (other && other.id !== target.id) throw invalidLink()
+
+    await tx.user.update({
+      where: { id: target.id },
+      data: { email: record.email, emailVerifiedAt: new Date() },
+    })
+    return {
+      user: target,
+      oldEmail: target.emailVerifiedAt ? target.email : null,
+      newEmail: record.email,
+    }
+  })
+
+  await logAudit({
+    userId: user.id,
+    action: 'EMAIL_VERIFIED',
+    entity: 'User',
+    entityId: user.id,
+    newValue: { ip: meta.ip },
+  })
+
+  if (oldEmail && oldEmail !== newEmail) {
+    try {
+      await sendEmailChangedNotice(user, oldEmail, newEmail)
+    } catch (err) {
+      console.error('Could not send email-changed notice:', err.message)
+    }
+  }
 }
