@@ -24,7 +24,7 @@ export const createUserSchema = z
     username: usernameSchema,
     email: emailSchema.optional(),
     role: roleSchema,
-    customerId: z.number().int().positive().optional(),
+    customerId: z.string().uuid().optional(),
     temporaryPassword: passwordSchema.optional(),
   })
   .superRefine((d, ctx) => {
@@ -50,7 +50,7 @@ export const updateUserSchema = z
     email: emailSchema.optional(),
     role: roleSchema.optional(),
     isActive: z.boolean().optional(),
-    customerId: z.number().int().positive().nullable().optional(),
+    customerId: z.string().uuid().nullable().optional(),
   })
   .refine((d) => Object.keys(d).length > 0, 'Provide at least one field to change')
 

@@ -15,15 +15,15 @@ async function main() {
     return
   }
 
-  const username = (process.env.SEED_ADMIN_USERNAME ?? 'admin').trim().toLowerCase()
+  const username = (process.env.SEED_ADMIN_USERNAME || 'admin').trim().toLowerCase()
   const generated = !process.env.SEED_ADMIN_PASSWORD
-  const password = process.env.SEED_ADMIN_PASSWORD ?? crypto.randomBytes(12).toString('base64url')
+  const password = process.env.SEED_ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url')
 
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase() || null
 
   await prisma.user.create({
     data: {
-      name: process.env.SEED_ADMIN_NAME ?? 'Admin',
+      name: process.env.SEED_ADMIN_NAME || 'Admin',
       username,
       email,
       emailVerifiedAt: email ? new Date() : null, // entered by you, so trusted

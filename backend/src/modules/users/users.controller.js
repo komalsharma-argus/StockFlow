@@ -4,10 +4,12 @@ import { ROLES } from './users.schemas.js'
 
 const requestMeta = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') })
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function parseId(req) {
-  const id = Number(req.params.id)
-  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'Invalid user id', 'VALIDATION_ERROR')
-  return id
+  const id = req.params.id
+  if (!UUID_PATTERN.test(id)) throw new AppError(400, 'Invalid user id', 'VALIDATION_ERROR')
+  return id.toLowerCase()
 }
 
 // Wraps a handler so errors reach the error handler.
