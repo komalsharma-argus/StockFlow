@@ -1,5 +1,6 @@
 import { env } from '../../config/env.js'
 import * as authService from './auth.service.js'
+import * as googleService from './google.service.js'
 import { permissionsFor } from '../../config/permissions.js'
 import {
   sessionCookieOptions,
@@ -31,8 +32,13 @@ export async function logout(req, res, next) {
 }
 
 // The React app calls this on page load to find out who is logged in.
-export function me(req, res) {
-  res.json({ user: req.user, permissions: permissionsFor(req.user.role) })
+export async function me(req, res, next) {
+  try {
+    const account = await googleService.getAccountInfo(req.user.id)
+    res.json({ user: { ...req.user, ...account }, permissions: permissionsFor(req.user.role) })
+  } catch (err) {
+    next(err)
+  }
 }
 
 export async function changePassword(req, res, next) {

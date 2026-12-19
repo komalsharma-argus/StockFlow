@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-const required = ['DATABASE_URL', 'FRONTEND_URL']
+const required = ['DATABASE_URL', 'FRONTEND_URL', 'COOKIE_SECRET']
 for (const key of required) {
   if (!process.env[key]) {
     throw new Error(`Missing required environment variable: ${key}`)
@@ -20,6 +20,8 @@ export const env = {
   appName: process.env.APP_NAME ?? 'StockFlow',
 
   cookieName: 'stockflow_session',
+  // Signs the short-lived cookie used during Google sign-in.
+  cookieSecret: process.env.COOKIE_SECRET,
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   cookieSameSite: sameSite,
   // SameSite=None only works over HTTPS, so force Secure in that case.
@@ -36,6 +38,13 @@ export const env = {
   inviteTokenHours: Number(process.env.INVITE_TOKEN_HOURS ?? 48),
   verifyTokenHours: Number(process.env.VERIFY_TOKEN_HOURS ?? 24),
   maxResetEmailsPerHour: Number(process.env.MAX_RESET_EMAILS_PER_HOUR ?? 3),
+
+  // Google sign-in. Leave these empty to turn Google sign-in off.
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID ?? '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI ?? '',
+  },
 
   // Outgoing email (Gmail SMTP by default; any SMTP provider works)
   smtp: {

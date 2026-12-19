@@ -13,6 +13,7 @@ import {
   requestEmailChangeSchema,
 } from './auth.schemas.js'
 import * as controller from './auth.controller.js'
+import * as google from './google.controller.js'
 
 const router = Router()
 
@@ -61,5 +62,18 @@ router.post(
   controller.requestEmailChange,
 )
 router.post('/email/verify', limiter(10), validate(tokenBodySchema), controller.verifyEmail)
+
+// Google sign-in. The browser navigates to these (they are not fetch calls).
+router.get('/providers', google.providers)
+router.get('/google', limiter(20), google.requireGoogleConfigured, google.start)
+router.get(
+  '/google/link',
+  limiter(20),
+  google.requireGoogleConfigured,
+  requireAuth(),
+  google.startLink,
+)
+router.get('/google/callback', limiter(30), google.requireGoogleConfigured, google.callback)
+router.delete('/google', requireAuth(), google.unlink)
 
 export default router
