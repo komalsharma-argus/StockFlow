@@ -84,16 +84,15 @@ export default function Login() {
         </div>
 
         <button type="submit" className="btn btn-primary w-full" disabled={busy || !username || !password}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           Log in
         </button>
       </form>
 
       {googleEnabled && (
         <>
-          <div className="divider my-0 text-xs">OR</div>
+          <p className="text-center text-xs uppercase tracking-widest opacity-50">or</p>
           <a href={`${API_URL}/auth/google`} className="btn btn-outline w-full">
-            Continue with Google
+            Log in with Google
           </a>
         </>
       )}

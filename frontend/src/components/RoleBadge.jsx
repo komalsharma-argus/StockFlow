@@ -1,5 +1,6 @@
-import { ROLE_BADGE_CLASS, ROLE_LABELS } from '../config/roles.js'
+import { ROLE_LABELS } from '../config/roles.js'
 
+// A role is just a label, so it is printed as one.
 export default function RoleBadge({ role }) {
-  return <span className={`badge ${ROLE_BADGE_CLASS[role] ?? 'badge-neutral'}`}>{ROLE_LABELS[role] ?? role}</span>
+  return <span className="text-xs font-semibold uppercase tracking-wider opacity-70">{ROLE_LABELS[role] ?? role}</span>
 }

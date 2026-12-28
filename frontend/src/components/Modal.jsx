@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
 
 // Uses the browser's own <dialog>, so focus handling and Escape work for free.
 // Children are only mounted while open, so forms start fresh each time.
@@ -15,17 +14,14 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
 
   return (
     <dialog ref={ref} className="modal" onClose={onClose}>
-      <div className={`modal-box ${wide ? 'max-w-2xl' : ''}`}>
-        <button
-          type="button"
-          className="btn btn-sm btn-circle btn-ghost absolute right-3 top-3"
-          onClick={onClose}
-          aria-label="Close"
-        >
-          <X size={16} />
-        </button>
-        {title && <h3 className="mb-4 pr-8 text-lg font-semibold">{title}</h3>}
-        {open ? children : null}
+      <div className={`modal-box border border-base-300 p-0 ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
+        <div className="flex items-baseline justify-between border-b border-base-300 px-6 py-3">
+          <h3 className="text-lg font-semibold">{title}</h3>
+          <button type="button" className="text-sm underline opacity-70 hover:opacity-100" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <div className="px-6 py-5">{open ? children : null}</div>
       </div>
       <div className="modal-backdrop">
         <button type="button" onClick={onClose}>

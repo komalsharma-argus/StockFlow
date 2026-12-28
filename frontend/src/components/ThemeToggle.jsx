@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Moon, Sun } from 'lucide-react'
 import { applyTheme, getInitialTheme } from '../utils/theme.js'
 
 export default function ThemeToggle() {
@@ -12,8 +11,8 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="btn btn-ghost btn-circle" onClick={toggle} aria-label="Toggle dark mode">
-      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+    <button type="button" className="underline opacity-70 hover:opacity-100" onClick={toggle}>
+      {theme === 'dark' ? 'Light mode' : 'Dark mode'}
     </button>
   )
 }

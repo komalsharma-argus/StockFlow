@@ -1,4 +1,139 @@
 @import "tailwindcss";
+
+/* Our own two themes only (names kept as "light" and "dark" so the toggle needs no change). */
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
+  themes: false;
+}
+
+/* Light: warm paper and ink. Grey scale with one muted grey-green. */
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #fcfbf8;
+  --color-base-200: #f1efe9;
+  --color-base-300: #d6d2c6;
+  --color-base-content: #1e1d1a;
+
+  --color-primary: #34322d;
+  --color-primary-content: #fcfbf8;
+  --color-secondary: #6e6b62;
+  --color-secondary-content: #fcfbf8;
+  --color-accent: #4d5d57;
+  --color-accent-content: #fcfbf8;
+  --color-neutral: #34322d;
+  --color-neutral-content: #fcfbf8;
+
+  --color-info: #46607a;
+  --color-info-content: #ffffff;
+  --color-success: #4a6b50;
+  --color-success-content: #ffffff;
+  --color-warning: #8a6a2c;
+  --color-warning-content: #ffffff;
+  --color-error: #9c3b2e;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.125rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Dark: charcoal and bone. */
+@plugin "daisyui/theme" {
+  name: "dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #1d1d1b;
+  --color-base-200: #262624;
+  --color-base-300: #3b3a36;
+  --color-base-content: #e7e4dc;
+
+  --color-primary: #e7e4dc;
+  --color-primary-content: #1d1d1b;
+  --color-secondary: #9b978c;
+  --color-secondary-content: #1d1d1b;
+  --color-accent: #9fb0a8;
+  --color-accent-content: #1d1d1b;
+  --color-neutral: #e7e4dc;
+  --color-neutral-content: #1d1d1b;
+
+  --color-info: #7f9bb5;
+  --color-info-content: #1d1d1b;
+  --color-success: #86a98c;
+  --color-success-content: #1d1d1b;
+  --color-warning: #c4a15a;
+  --color-warning-content: #1d1d1b;
+  --color-error: #cf7b6d;
+  --color-error-content: #1d1d1b;
+
+  --radius-selector: 0.125rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Headings and the wordmark use a book-style serif (system fonts, nothing to download). */
+h1,
+h2,
+.wordmark {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  letter-spacing: 0.005em;
+}
+
+/* Links read as links: underlined ink, no bright colour. */
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Ledger-style tables: ruled rows, small spaced capitals for headings, aligned numbers. */
+.ledger {
+  width: 100%;
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.ledger th {
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 2px solid var(--color-base-content);
+}
+.ledger td {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--color-base-300);
+  vertical-align: top;
+}
+.ledger tbody tr:hover td {
+  background: var(--color-base-200);
 }

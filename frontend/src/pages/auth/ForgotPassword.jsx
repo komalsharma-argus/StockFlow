@@ -66,7 +66,6 @@ export default function ForgotPassword() {
           />
         </FormField>
         <button type="submit" className="btn btn-primary w-full" disabled={busy || !email}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           Send reset link
         </button>
       </form>

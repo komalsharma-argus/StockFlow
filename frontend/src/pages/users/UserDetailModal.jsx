@@ -38,7 +38,6 @@ function ConfirmButton({ label, confirmLabel = 'Click again to confirm', onConfi
 
   return (
     <button type="button" className={`btn btn-sm ${armed ? 'btn-error' : 'btn-outline'}`} onClick={click} disabled={disabled || busy}>
-      {busy && <span className="loading loading-spinner loading-xs" />}
       {armed ? confirmLabel : label}
     </button>
   )
@@ -98,12 +97,12 @@ function Detail({ initial, onChanged }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <RoleBadge role={u.role} />
         <UserStatus user={u} />
-        {u.googleLinked && <span className="badge badge-outline badge-sm">Google linked</span>}
-        <span className="text-xs opacity-60">@{u.username}</span>
-      </div>
+        {u.googleLinked && <span className="opacity-70">Google linked</span>}
+        <span className="font-mono text-xs opacity-60">{u.username}</span>
+      </p>
 
       <Alert type={notice?.type ?? 'info'}>{notice?.text}</Alert>
 
@@ -136,7 +135,7 @@ function Detail({ initial, onChanged }) {
         <label className="flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
-            className="toggle toggle-success"
+            className="checkbox checkbox-sm"
             checked={form.isActive}
             disabled={isSelf}
             onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
@@ -157,7 +156,6 @@ function Detail({ initial, onChanged }) {
             disabled={!hasChanges || !!busy}
             onClick={() => run('save', () => usersApi.updateUser(u.id, changes), 'Changes saved.')}
           >
-            {busy === 'save' && <span className="loading loading-spinner loading-xs" />}
             Save changes
           </button>
         </div>
@@ -174,7 +172,6 @@ function Detail({ initial, onChanged }) {
               disabled={!!busy}
               onClick={() => run('invite', () => usersApi.resendInvite(u.id), `Invitation sent to ${u.email}.`)}
             >
-              {busy === 'invite' && <span className="loading loading-spinner loading-xs" />}
               Resend invitation
             </button>
           )}
@@ -186,7 +183,6 @@ function Detail({ initial, onChanged }) {
               disabled={!!busy}
               onClick={() => run('reset', () => usersApi.sendResetLink(u.id), `Password reset link sent to ${u.email}.`)}
             >
-              {busy === 'reset' && <span className="loading loading-spinner loading-xs" />}
               Send password reset link
             </button>
           )}
@@ -198,7 +194,6 @@ function Detail({ initial, onChanged }) {
               disabled={!!busy}
               onClick={() => run('unlock', () => usersApi.unlockUser(u.id), 'Account unlocked.')}
             >
-              {busy === 'unlock' && <span className="loading loading-spinner loading-xs" />}
               Unlock account
             </button>
           )}
@@ -218,7 +213,7 @@ function Detail({ initial, onChanged }) {
         </div>
 
         {tempOpen && !isSelf && (
-          <div className="space-y-3 rounded-box bg-base-200 p-4">
+          <div className="space-y-3 border-l-[3px] border-base-300 pl-4">
             <p className="text-sm">
               Use this for people without an email address. They will be logged out everywhere and must change the password at their next
               login.
@@ -237,7 +232,6 @@ function Detail({ initial, onChanged }) {
                   setTempOpen(false)
                 }}
               >
-                {busy === 'temp' && <span className="loading loading-spinner loading-xs" />}
                 Save temporary password
               </button>
             </div>

@@ -133,7 +133,6 @@ function CreateUserForm({ onClose, onCreated }) {
           Cancel
         </button>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           Create user
         </button>
       </div>

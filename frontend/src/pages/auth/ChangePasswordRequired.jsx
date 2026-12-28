@@ -66,7 +66,6 @@ export default function ChangePasswordRequired() {
           <PasswordInput id="confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" />
         </FormField>
         <button type="submit" className="btn btn-primary w-full" disabled={busy || !current || !password || !confirm}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           Save and continue
         </button>
       </form>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { useToast } from '../../components/Toast.jsx'
 import Alert from '../../components/Alert.jsx'
@@ -22,13 +21,12 @@ const GOOGLE_LINK_ERRORS = {
   google_failed: 'Connecting Google did not work. Please try again.',
 }
 
-function Card({ title, children }) {
+// A titled block separated from the next by a rule. No box, no shadow.
+function Section({ title, children }) {
   return (
-    <section className="card bg-base-100 shadow-sm">
-      <div className="card-body gap-4">
-        <h2 className="card-title text-lg">{title}</h2>
-        {children}
-      </div>
+    <section className="space-y-4 border-t border-base-300 pt-6 first:border-t-0 first:pt-0">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
     </section>
   )
 }
@@ -67,7 +65,7 @@ function ChangePasswordCard({ user, refresh }) {
   }
 
   return (
-    <Card title={user.hasPassword ? 'Change password' : 'Set a password'}>
+    <Section title={user.hasPassword ? 'Change password' : 'Set a password'}>
       {!user.hasPassword && (
         <p className="text-sm opacity-70">You currently sign in with Google only. A password gives you a second way in.</p>
       )}
@@ -85,11 +83,10 @@ function ChangePasswordCard({ user, refresh }) {
           <PasswordInput id="acc-confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" />
         </FormField>
         <button type="submit" className="btn btn-primary" disabled={busy || !password || !confirm || (user.hasPassword && !current)}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           {user.hasPassword ? 'Change password' : 'Set password'}
         </button>
       </form>
-    </Card>
+    </Section>
   )
 }
 
@@ -121,18 +118,12 @@ function EmailCard({ user }) {
   }
 
   return (
-    <Card title="Email address">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+    <Section title="Email address">
+      <div className="flex flex-wrap items-baseline gap-2 text-sm">
         {user.email ? (
           <>
             <span className="font-medium">{user.email}</span>
-            {user.emailVerified ? (
-              <span className="badge badge-success badge-sm gap-1">
-                <Check size={12} /> Confirmed
-              </span>
-            ) : (
-              <span className="badge badge-warning badge-sm">Not confirmed</span>
-            )}
+            <span className="opacity-60">({user.emailVerified ? 'confirmed' : 'not confirmed'})</span>
           </>
         ) : (
           <span className="opacity-70">No email address yet. You need one to reset your own password.</span>
@@ -163,11 +154,10 @@ function EmailCard({ user }) {
           </FormField>
         )}
         <button type="submit" className="btn btn-primary" disabled={busy || !email || (user.hasPassword && !current)}>
-          {busy && <span className="loading loading-spinner loading-xs" />}
           Send confirmation link
         </button>
       </form>
-    </Card>
+    </Section>
   )
 }
 
@@ -198,7 +188,7 @@ function GoogleCard({ user, refresh }) {
   }
 
   return (
-    <Card title="Google sign-in">
+    <Section title="Google sign-in">
       <Alert type="error">{error}</Alert>
       {user.googleLinked ? (
         <>
@@ -233,7 +223,7 @@ function GoogleCard({ user, refresh }) {
         onConfirm={disconnect}
         onCancel={() => setConfirmOpen(false)}
       />
-    </Card>
+    </Section>
   )
 }
 
@@ -269,10 +259,10 @@ export default function Account() {
   }, [])
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">My account</h1>
+    <div className="max-w-xl space-y-6">
+      <h1 className="text-2xl font-semibold">Account</h1>
 
-      <Card title="Profile">
+      <Section title="Profile">
         <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
           <dt className="opacity-60">Name</dt>
           <dd>{user.name}</dd>
@@ -283,7 +273,7 @@ export default function Account() {
             <RoleBadge role={user.role} />
           </dd>
         </dl>
-      </Card>
+      </Section>
 
       <ChangePasswordCard user={user} refresh={refresh} />
       <EmailCard user={user} />

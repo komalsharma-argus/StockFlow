@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 
 export default function Forbidden() {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
-      <p className="text-5xl font-bold text-warning">403</p>
-      <p className="text-lg">You do not have permission to open this page.</p>
-      <p className="text-sm opacity-70">If you think this is a mistake, ask your Admin to check your role.</p>
-      <Link to="/" className="btn btn-primary">
-        Back to the dashboard
-      </Link>
+    <div className="max-w-md">
+      <h1 className="text-2xl font-semibold">No access</h1>
+      <p className="mt-2 text-sm opacity-70">Your role does not allow you to open this page. If that seems wrong, ask an Admin.</p>
+      <p className="mt-4 text-sm">
+        <Link to="/" className="link">
+          Go back
+        </Link>
+      </p>
     </div>
   )
 }

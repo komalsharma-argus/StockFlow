@@ -23,7 +23,6 @@ export default function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
         >
-          {busy && <span className="loading loading-spinner loading-xs" />}
           {confirmLabel}
         </button>
       </div>

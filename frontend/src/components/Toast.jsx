@@ -2,7 +2,14 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 
 const ToastContext = createContext(null)
 
-// Page-level messages. (Inside a modal, use an <Alert> instead: a modal covers toasts.)
+const EDGE = {
+  error: 'border-l-error',
+  success: 'border-l-success',
+  warning: 'border-l-warning',
+  info: 'border-l-base-300',
+}
+
+// Page-level messages. (Inside a dialog, use an <Alert> instead: a dialog covers toasts.)
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(0)
@@ -26,11 +33,15 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast toast-end toast-bottom z-50">
+      <div className="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
         {toasts.map((t) => (
-          <div key={t.id} role="status" className={`alert alert-${t.type} max-w-sm`}>
-            <span>{t.message}</span>
-          </div>
+          <p
+            key={t.id}
+            role="status"
+            className={`border border-l-[3px] border-base-300 bg-base-100 px-4 py-3 text-sm ${EDGE[t.type] ?? EDGE.info}`}
+          >
+            {t.message}
+          </p>
         ))}
       </div>
     </ToastContext.Provider>
