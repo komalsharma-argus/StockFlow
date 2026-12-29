@@ -12,6 +12,7 @@ const router = Router()
 router.use(requireAuth(), requirePermission(P.USERS_MANAGE))
 
 router.get('/', controller.list)
+router.get('/summary', controller.summary)
 router.post('/', validate(createUserSchema), controller.create)
 router.get('/:id', controller.get)
 router.patch('/:id', validate(updateUserSchema), controller.update)

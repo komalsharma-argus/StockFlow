@@ -18,6 +18,7 @@ export const env = {
   port: Number(process.env.PORT ?? 5000),
   frontendUrl: process.env.FRONTEND_URL.replace(/\/$/, ''),
   appName: process.env.APP_NAME ?? 'StockFlow',
+  timezone: process.env.APP_TIMEZONE ?? 'Asia/Kolkata',
 
   cookieName: 'stockflow_session',
   // Signs the short-lived cookie used during Google sign-in.

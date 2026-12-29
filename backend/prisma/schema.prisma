@@ -65,7 +65,7 @@ model User {
   lockedUntil        DateTime?
   lastLoginAt        DateTime?
   passwordChangedAt  DateTime?
-  customerId         String?   @unique @db.Uuid
+  customerId         String?   @db.Uuid @unique
   customer           Customer? @relation(fields: [customerId], references: [id])
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -73,6 +73,8 @@ model User {
   identities    AuthIdentity[]
   sessions      Session[]
   tokens        UserToken[]
+  tasks         Task[]
+  note          UserNote?
   ledgerEntries StockLedger[]
   auditLogs     AuditLog[]
 }
@@ -144,6 +146,29 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+  @@index([action, createdAt])
+}
+
+model Task {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id])
+  title     String
+  done      Boolean   @default(false)
+  important Boolean   @default(false)
+  dueDate   DateTime? @db.Date
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, done, dueDate])
+}
+
+model UserNote {
+  userId    String   @id @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  content   String   @default("")
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- Master data ----------

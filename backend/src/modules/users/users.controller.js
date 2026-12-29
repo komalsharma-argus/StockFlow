@@ -1,6 +1,7 @@
 import { AppError } from '../../lib/errors.js'
 import * as users from './users.service.js'
 import { ROLES } from './users.schemas.js'
+import { USER_STATUSES } from './userFilters.js'
 
 const requestMeta = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') })
 
@@ -28,7 +29,13 @@ export const list = handle(async (req, res) => {
   const active =
     req.query.active === 'true' ? true : req.query.active === 'false' ? false : undefined
 
-  res.json(await users.listUsers({ search: req.query.search, role, active, page, pageSize }))
+  const status = USER_STATUSES.includes(req.query.status) ? req.query.status : undefined
+
+  res.json(await users.listUsers({ search: req.query.search, role, active, status, page, pageSize }))
+})
+
+export const summary = handle(async (req, res) => {
+  res.json(await users.getUserSummary())
 })
 
 export const get = handle(async (req, res) => {

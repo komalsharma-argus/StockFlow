@@ -119,3 +119,15 @@ export async function verifyEmail(req, res, next) {
     next(err)
   }
 }
+
+export async function updateProfile(req, res, next) {
+  try {
+    const user = await authService.updateProfile(
+      { userId: req.user.id, name: req.body.name },
+      requestMeta(req),
+    )
+    res.json({ user })
+  } catch (err) {
+    next(err)
+  }
+}

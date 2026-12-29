@@ -4,6 +4,7 @@ import { hashPassword } from '../../lib/password.js'
 import { revokeAllSessionsForUser } from '../../lib/session.js'
 import { logAudit } from '../../lib/audit.js'
 import { sendInvite, sendResetLink } from '../../lib/authEmails.js'
+import { pendingInviteWhere, lockedWhere, statusWhere } from './userFilters.js'
 
 const withIdentities = { identities: { select: { provider: true } } }
 const isUniqueViolation = (err) => err?.code === 'P2002'
@@ -45,21 +46,23 @@ async function assertCustomerAvailable(customerId, exceptUserId = null) {
   }
 }
 
-export async function listUsers({ search, role, active, page, pageSize }) {
+export async function listUsers({ search, role, active, status, page, pageSize }) {
   const term = search?.trim()
-  const where = {
-    ...(role ? { role } : {}),
-    ...(active === undefined ? {} : { isActive: active }),
-    ...(term
-      ? {
-          OR: [
-            { name: { contains: term, mode: 'insensitive' } },
-            { username: { contains: term.toLowerCase() } },
-            { email: { contains: term.toLowerCase() } },
-          ],
-        }
-      : {}),
+  const clauses = []
+  if (role) clauses.push({ role })
+  if (active !== undefined) clauses.push({ isActive: active })
+  const byStatus = statusWhere(status)
+  if (byStatus) clauses.push(byStatus)
+  if (term) {
+    clauses.push({
+      OR: [
+        { name: { contains: term, mode: 'insensitive' } },
+        { username: { contains: term.toLowerCase() } },
+        { email: { contains: term.toLowerCase() } },
+      ],
+    })
   }
+  const where = clauses.length > 0 ? { AND: clauses } : {}
 
   const [total, rows] = await Promise.all([
     prisma.user.count({ where }),
@@ -72,6 +75,17 @@ export async function listUsers({ search, role, active, page, pageSize }) {
     }),
   ])
   return { items: rows.map(toAdminUser), total, page, pageSize }
+}
+
+export async function getUserSummary() {
+  const now = new Date()
+  const [total, active, pendingInvitations, locked] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { isActive: true } }),
+    prisma.user.count({ where: pendingInviteWhere }),
+    prisma.user.count({ where: lockedWhere(now) }),
+  ])
+  return { total, active, inactive: total - active, pendingInvitations, locked }
 }
 
 export async function getUser(id) {

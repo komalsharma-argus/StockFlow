@@ -45,3 +45,7 @@ export const requestEmailChangeSchema = z.object({
   email: emailSchema,
   currentPassword: z.string().optional(), // required when the account has a password
 })
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100, 'Keep the name under 100 characters'),
+})

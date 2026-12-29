@@ -11,6 +11,7 @@ import {
   tokenBodySchema,
   acceptInviteSchema,
   requestEmailChangeSchema,
+  profileSchema,
 } from './auth.schemas.js'
 import * as controller from './auth.controller.js'
 import * as google from './google.controller.js'
@@ -32,6 +33,7 @@ router.post('/logout', controller.logout)
 
 // These stay reachable while a temporary password is still active.
 router.get('/me', requireAuth({ allowPasswordChange: true }), controller.me)
+router.patch('/profile', requireAuth(), validate(profileSchema), controller.updateProfile)
 router.post(
   '/change-password',
   requireAuth({ allowPasswordChange: true }),

@@ -345,3 +345,19 @@ export async function verifyEmail({ token }, meta) {
     }
   }
 }
+
+export async function updateProfile({ userId, name }, meta) {
+  const current = await prisma.user.findUnique({ where: { id: userId } })
+  if (current.name === name) return toPublicUser(current)
+
+  const updated = await prisma.user.update({ where: { id: userId }, data: { name } })
+  await logAudit({
+    userId,
+    action: 'PROFILE_UPDATED',
+    entity: 'User',
+    entityId: userId,
+    oldValue: { name: current.name },
+    newValue: { name: updated.name, ip: meta.ip },
+  })
+  return toPublicUser(updated)
+}

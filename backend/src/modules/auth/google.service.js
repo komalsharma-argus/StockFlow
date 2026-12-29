@@ -152,15 +152,27 @@ export async function unlinkGoogle(userId, meta) {
 // Extra account facts for /auth/me (the account page needs them).
 export async function getAccountInfo(userId) {
   const [user, identity] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        passwordHash: true,
+        passwordChangedAt: true,
+        createdAt: true,
+        customer: { select: { name: true } },
+      },
+    }),
     prisma.authIdentity.findFirst({
       where: { userId, provider: 'google' },
-      select: { email: true },
+      select: { email: true, lastLoginAt: true },
     }),
   ])
   return {
     hasPassword: !!user?.passwordHash,
+    passwordChangedAt: user?.passwordChangedAt ?? null,
+    accountCreatedAt: user?.createdAt ?? null,
     googleLinked: !!identity,
     googleEmail: identity?.email ?? null,
+    googleLastUsedAt: identity?.lastLoginAt ?? null,
+    customerName: user?.customer?.name ?? null,
   }
 }
