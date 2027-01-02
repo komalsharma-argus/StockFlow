@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon.jsx'
 import { applyTheme, getInitialTheme } from '../utils/theme.js'
 
 export default function ThemeToggle() {
@@ -11,8 +12,13 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="underline opacity-70 hover:opacity-100" onClick={toggle}>
-      {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Switch between light and dark theme"
+      className="inline-flex h-9 w-9 items-center justify-center rounded text-muted transition-colors duration-100 hover:bg-base-200 hover:text-base-content"
+    >
+      <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} />
     </button>
   )
 }

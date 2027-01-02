@@ -21,12 +21,16 @@ const GOOGLE_LINK_ERRORS = {
   google_failed: 'Connecting Google did not work. Please try again.',
 }
 
-// A titled block separated from the next by a rule. No box, no shadow.
-function Section({ title, children }) {
+// A clearly separate block: a heavy rule on top, the title and a one-line explanation on
+// the left, and the form on the right (stacked on phones). No box, no shadow.
+function Section({ title, description, children }) {
   return (
-    <section className="space-y-4 border-t border-base-300 pt-6 first:border-t-0 first:pt-0">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
+    <section className="grid gap-x-10 gap-y-4 border-t-2 border-base-content pt-5 md:grid-cols-[13rem_1fr]">
+      <div>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {description && <p className="mt-1 text-sm opacity-70">{description}</p>}
+      </div>
+      <div className="max-w-md space-y-4">{children}</div>
     </section>
   )
 }
@@ -65,10 +69,14 @@ function ChangePasswordCard({ user, refresh }) {
   }
 
   return (
-    <Section title={user.hasPassword ? 'Change password' : 'Set a password'}>
-      {!user.hasPassword && (
-        <p className="text-sm opacity-70">You currently sign in with Google only. A password gives you a second way in.</p>
-      )}
+    <Section
+      title={user.hasPassword ? 'Change password' : 'Set a password'}
+      description={
+        user.hasPassword
+          ? 'Choose a new password. You will be logged out on your other devices.'
+          : 'You log in with Google only. A password gives you a second way in.'
+      }
+    >
       <Alert type="error">{error}</Alert>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {user.hasPassword && (
@@ -118,7 +126,10 @@ function EmailCard({ user }) {
   }
 
   return (
-    <Section title="Email address">
+    <Section
+      title="Email address"
+      description="Used to reset your password. A new address takes effect only after you confirm it from your inbox."
+    >
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
         {user.email ? (
           <>
@@ -188,7 +199,7 @@ function GoogleCard({ user, refresh }) {
   }
 
   return (
-    <Section title="Google sign-in">
+    <Section title="Google sign-in" description="Log in with your Google account instead of a password.">
       <Alert type="error">{error}</Alert>
       {user.googleLinked ? (
         <>
@@ -259,11 +270,11 @@ export default function Account() {
   }, [])
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-3xl space-y-12">
       <h1 className="text-2xl font-semibold">Account</h1>
 
       <Section title="Profile">
-        <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
+        <dl className="grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
           <dt className="opacity-60">Name</dt>
           <dd>{user.name}</dd>
           <dt className="opacity-60">Username</dt>

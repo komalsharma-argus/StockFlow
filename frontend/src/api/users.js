@@ -10,3 +10,5 @@ export const unlockUser = (id) => api.post(`/users/${id}/unlock`)
 export const setTemporaryPassword = (id, password) =>
   api.post(`/users/${id}/temporary-password`, { password })
 export const revokeSessions = (id) => api.post(`/users/${id}/revoke-sessions`)
+
+export const getUserSummary = () => api.get('/users/summary')

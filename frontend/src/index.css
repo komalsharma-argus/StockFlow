@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* Our own two themes only (names kept as "light" and "dark" so the toggle needs no change). */
+/* Only our own two themes. Names stay "light" and "dark" so the theme switch keeps working. */
 @plugin "daisyui" {
   themes: false;
 }
 
-/* Light: warm paper and ink. Grey scale with one muted grey-green. */
+/* StockFlow Ledger: light. Warm paper, charcoal ink, emerald-teal primary. */
 @plugin "daisyui/theme" {
   name: "light";
   default: true;
@@ -13,26 +13,26 @@
   color-scheme: light;
 
   --color-base-100: #fcfbf8;
-  --color-base-200: #f1efe9;
-  --color-base-300: #d6d2c6;
-  --color-base-content: #1e1d1a;
+  --color-base-200: #f3f0ec;
+  --color-base-300: #c8c6c3;
+  --color-base-content: #1d1d1b;
 
-  --color-primary: #34322d;
-  --color-primary-content: #fcfbf8;
-  --color-secondary: #6e6b62;
-  --color-secondary-content: #fcfbf8;
-  --color-accent: #4d5d57;
-  --color-accent-content: #fcfbf8;
-  --color-neutral: #34322d;
+  --color-primary: #0f766e;
+  --color-primary-content: #ffffff;
+  --color-secondary: #c2410c;
+  --color-secondary-content: #ffffff;
+  --color-accent: #1d4ed8;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1d1d1b;
   --color-neutral-content: #fcfbf8;
 
-  --color-info: #46607a;
+  --color-info: #1d4ed8;
   --color-info-content: #ffffff;
-  --color-success: #4a6b50;
+  --color-success: #0f766e;
   --color-success-content: #ffffff;
-  --color-warning: #8a6a2c;
+  --color-warning: #c2410c;
   --color-warning-content: #ffffff;
-  --color-error: #9c3b2e;
+  --color-error: #dc2626;
   --color-error-content: #ffffff;
 
   --radius-selector: 0.125rem;
@@ -45,7 +45,7 @@
   --noise: 0;
 }
 
-/* Dark: charcoal and bone. */
+/* StockFlow Ledger: dark. Charcoal with bone text, lighter teal. */
 @plugin "daisyui/theme" {
   name: "dark";
   default: false;
@@ -53,27 +53,27 @@
   color-scheme: dark;
 
   --color-base-100: #1d1d1b;
-  --color-base-200: #262624;
-  --color-base-300: #3b3a36;
-  --color-base-content: #e7e4dc;
+  --color-base-200: #262623;
+  --color-base-300: #3a3936;
+  --color-base-content: #f3f0ec;
 
-  --color-primary: #e7e4dc;
-  --color-primary-content: #1d1d1b;
-  --color-secondary: #9b978c;
-  --color-secondary-content: #1d1d1b;
-  --color-accent: #9fb0a8;
-  --color-accent-content: #1d1d1b;
-  --color-neutral: #e7e4dc;
+  --color-primary: #2dd4bf;
+  --color-primary-content: #042f2e;
+  --color-secondary: #fb923c;
+  --color-secondary-content: #431407;
+  --color-accent: #60a5fa;
+  --color-accent-content: #172554;
+  --color-neutral: #f3f0ec;
   --color-neutral-content: #1d1d1b;
 
-  --color-info: #7f9bb5;
-  --color-info-content: #1d1d1b;
-  --color-success: #86a98c;
-  --color-success-content: #1d1d1b;
-  --color-warning: #c4a15a;
-  --color-warning-content: #1d1d1b;
-  --color-error: #cf7b6d;
-  --color-error-content: #1d1d1b;
+  --color-info: #60a5fa;
+  --color-info-content: #172554;
+  --color-success: #2dd4bf;
+  --color-success-content: #042f2e;
+  --color-warning: #fb923c;
+  --color-warning-content: #431407;
+  --color-error: #f87171;
+  --color-error-content: #450a0a;
 
   --radius-selector: 0.125rem;
   --radius-field: 0.25rem;
@@ -85,23 +85,84 @@
   --noise: 0;
 }
 
-html {
-  font-size: 15px;
+/* The design's extra tones (muted text, soft backgrounds) as plain variables, per theme. */
+:root,
+[data-theme="light"] {
+  --sf-muted: #5f5e5c;
+  --sf-lowest: #ffffff;
+  --sf-primary-soft: #ccfbf1;
+  --sf-on-primary-soft: #134e4a;
+  --sf-secondary-soft: #ffedd5;
+  --sf-on-secondary-soft: #7c2d12;
+  --sf-tertiary-soft: #dbeafe;
+  --sf-on-tertiary-soft: #1e3a8a;
+  --sf-error-soft: #fee2e2;
+  --sf-on-error-soft: #7f1d1d;
+}
+[data-theme="dark"] {
+  --sf-muted: #adaba8;
+  --sf-lowest: #161614;
+  --sf-primary-soft: #115e59;
+  --sf-on-primary-soft: #ccfbf1;
+  --sf-secondary-soft: #7c2d12;
+  --sf-on-secondary-soft: #ffedd5;
+  --sf-tertiary-soft: #1e40af;
+  --sf-on-tertiary-soft: #dbeafe;
+  --sf-error-soft: #991b1b;
+  --sf-on-error-soft: #fee2e2;
+}
+
+/* Makes them usable as classes: text-muted, bg-lowest, bg-primary-soft, text-on-primary-soft ... */
+@theme inline {
+  --font-sans: "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-heading: "Libre Baskerville", Georgia, "Times New Roman", serif;
+
+  --color-muted: var(--sf-muted);
+  --color-lowest: var(--sf-lowest);
+  --color-primary-soft: var(--sf-primary-soft);
+  --color-on-primary-soft: var(--sf-on-primary-soft);
+  --color-secondary-soft: var(--sf-secondary-soft);
+  --color-on-secondary-soft: var(--sf-on-secondary-soft);
+  --color-tertiary-soft: var(--sf-tertiary-soft);
+  --color-on-tertiary-soft: var(--sf-on-tertiary-soft);
+  --color-error-soft: var(--sf-error-soft);
+  --color-on-error-soft: var(--sf-on-error-soft);
 }
 
 body {
-  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem; /* 14px, the design's body size */
+  line-height: 1.43;
 }
 
-/* Headings and the wordmark use a book-style serif (system fonts, nothing to download). */
+/* Headings and the wordmark use the book-style serif. */
 h1,
 h2,
+h3,
 .wordmark {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  letter-spacing: 0.005em;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 
-/* Links read as links: underlined ink, no bright colour. */
+/* Material Symbols (the icon font the design uses). Light weight, outlined. */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  user-select: none;
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-variation-settings: "FILL" 0, "wght" 300;
+}
+
+/* Underlined links in ink; no bright colour. */
 .link {
   color: inherit;
   text-decoration: underline;
@@ -112,20 +173,19 @@ h2,
   text-decoration-thickness: 2px;
 }
 
-/* Ledger-style tables: ruled rows, small spaced capitals for headings, aligned numbers. */
+/* Ledger table: heavy rule under small spaced-capital headings, hairlines between rows. */
 .ledger {
   width: 100%;
-  font-size: 0.93rem;
   font-variant-numeric: tabular-nums;
   border-collapse: collapse;
 }
 .ledger th {
   text-align: left;
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  opacity: 0.65;
+  color: var(--sf-muted);
   padding: 0.5rem 0.75rem 0.5rem 0;
   border-bottom: 2px solid var(--color-base-content);
 }
@@ -136,4 +196,29 @@ h2,
 }
 .ledger tbody tr:hover td {
   background: var(--color-base-200);
+}
+
+/* The notes panel slides in (150ms, as the design specifies). */
+@keyframes sf-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.sf-slide-in {
+  animation: sf-slide-in 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes sf-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.sf-slide-in-left {
+  animation: sf-slide-in-left 150ms cubic-bezier(0.2, 0, 0, 1);
 }
